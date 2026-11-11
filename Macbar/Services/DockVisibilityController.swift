@@ -53,7 +53,7 @@ final class DockVisibilityController {
                 try? pipe.fileHandleForWriting.close()
             }
         } catch {
-            NSLog("Macbar could not manage Dock visibility: %@", error.localizedDescription)
+            appLog.error("Could not manage Dock visibility: \(error.localizedDescription, privacy: .public)")
         }
     }
 

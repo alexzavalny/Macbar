@@ -25,6 +25,17 @@ enum FullScreenDetection {
         isCovered(display: CGDisplayBounds(CGMainDisplayID()), windows: visibleWindowFrames())
     }
 
+    /// Diagnostics only: every on-screen window covering `display`, unfiltered.
+    static func coveringWindowDescriptions(display: CGRect) -> [String] {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.compactMap { info in
+            guard let bounds = info[kCGWindowBounds as String] as? [String: Any],
+                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+                  coversDisplay(frame, display: display) else { return nil }
+            return "\(info[kCGWindowOwnerName as String] as? String ?? "?") '\(info[kCGWindowName as String] as? String ?? "")' layer \(info[kCGWindowLayer as String] as? Int ?? -1) alpha \(info[kCGWindowAlpha as String] as? Double ?? -1)"
+        }
+    }
+
     static func visibleWindowFrames() -> [CGRect] {
         guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
             return []

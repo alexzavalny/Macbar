@@ -1,7 +1,5 @@
 import AppKit
 import Combine
-import Security
-import LocalAuthentication
 
 enum AIProvider: String, CaseIterable, Identifiable {
     case codex, claude
@@ -172,27 +170,25 @@ final class SystemAILimitsProvider: AILimitsProviding {
             .map { URL(fileURLWithPath: $0) } ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
         let file = directory.appendingPathComponent(".credentials.json")
         if let data = try? Data(contentsOf: file), let token = validClaudeToken(data) { return token }
-        // A foreign app's legacy Keychain item may wait for user interaction even
-        // with LAContext UI disabled. Require an explicit first-use action.
+        // Keep Keychain reads opt-in: if the item ever stops trusting /usr/bin/security,
+        // a background read could still show a prompt.
         guard allowPrompt || UserDefaults.standard.bool(forKey: "claudeUsageKeychainAccess") else {
             throw AIUsageError.keychainAccess
         }
-        let context = LAContext()
-        context.interactionNotAllowed = !allowPrompt
-        context.localizedReason = "Macbar reads your Claude usage limits. Your sign-in is sent only to Anthropic."
-        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
-                                  kSecAttrService as String: "Claude Code-credentials",
-                                  kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne,
-                                  kSecUseAuthenticationContext as String: context,
-                                  kSecUseAuthenticationUI as String: allowPrompt ? kSecUseAuthenticationUIAllow : kSecUseAuthenticationUIFail]
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
-        if status == errSecInteractionNotAllowed || status == errSecAuthFailed || status == errSecUserCanceled {
-            throw AIUsageError.keychainAccess
-        }
-        guard status == errSecSuccess, let data = item as? Data, let token = validClaudeToken(data) else {
-            throw AIUsageError.signIn(.claude)
-        }
+        // Claude Code writes this item via /usr/bin/security, so that binary is on its ACL.
+        // Reading through SecItemCopyMatching re-prompts every time Claude Code rewrites the item.
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+        process.arguments = ["find-generic-password", "-s", "Claude Code-credentials", "-w"]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch { throw AIUsageError.keychainAccess }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        if process.terminationStatus == 44 { throw AIUsageError.signIn(.claude) } // errSecItemNotFound
+        guard process.terminationStatus == 0 else { throw AIUsageError.keychainAccess }
+        guard let token = validClaudeToken(data) else { throw AIUsageError.signIn(.claude) }
         if allowPrompt { UserDefaults.standard.set(true, forKey: "claudeUsageKeychainAccess") }
         return token
     }
@@ -336,6 +332,7 @@ final class AILimitsStore: ObservableObject {
                 } catch {
                     guard !Task.isCancelled else { return }
                     let failure = error as? AIUsageError ?? .unavailable
+                    appLog.error("\(key.title, privacy: .public) usage refresh failed: \(String(describing: error), privacy: .public)")
                     var state = self.state(for: key)
                     state.isRefreshing = false
                     state.error = failure

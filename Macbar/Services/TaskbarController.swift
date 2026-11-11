@@ -643,6 +643,10 @@ final class TaskbarController: NSObject, ObservableObject {
             FullScreenDetection.isCovered(display: $0.windowFrame, windows: frames)
         }.map(\.id))
         guard covered != coveredDisplayIDs else { return }
+        appLog.notice("Full-screen displays changed: \(self.coveredDisplayIDs.sorted(), privacy: .public) -> \(covered.sorted(), privacy: .public)")
+        for display in displays where covered.contains(display.id) && !coveredDisplayIDs.contains(display.id) {
+            appLog.notice("Display \(display.id, privacy: .public) covered by: \(FullScreenDetection.coveringWindowDescriptions(display: display.windowFrame), privacy: .public)")
+        }
         coveredDisplayIDs = covered
         updateVisibility()
     }
