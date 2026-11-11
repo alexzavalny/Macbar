@@ -7,7 +7,7 @@ cd "${0:A:h:h}"
 signing=()
 requirement='anchor apple generic and identifier "studio.macbar.app" and certificate leaf[subject.OU] = "7RAJ8692JX"'
 if [[ -n "${MACBAR_SIGN_IDENTITY:-}" ]]; then
-  signing=(CODE_SIGN_IDENTITY="$MACBAR_SIGN_IDENTITY" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
+  signing=(CODE_SIGN_IDENTITY="$MACBAR_SIGN_IDENTITY" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_DEBUG_DYLIB=NO)  # no team ID, so hardened runtime rejects a separate debug dylib
   requirement="identifier \"studio.macbar.app\" and certificate leaf[subject.CN] = \"$MACBAR_SIGN_IDENTITY\""
 fi
 xcodebuild -quiet -project Macbar.xcodeproj -scheme Macbar -configuration Debug \
