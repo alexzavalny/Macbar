@@ -1,12 +1,20 @@
 #!/bin/zsh
 set -euo pipefail
 cd "${0:A:h:h}"
+# scripts/local-signing.env (gitignored, made by setup-local-signing.sh) selects a local
+# self-signed identity instead of the team's Apple Development certificate.
+[[ -f scripts/local-signing.env ]] && source scripts/local-signing.env
+signing=()
+requirement='anchor apple generic and identifier "studio.macbar.app" and certificate leaf[subject.OU] = "7RAJ8692JX"'
+if [[ -n "${MACBAR_SIGN_IDENTITY:-}" ]]; then
+  signing=(CODE_SIGN_IDENTITY="$MACBAR_SIGN_IDENTITY" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=)
+  requirement="identifier \"studio.macbar.app\" and certificate leaf[subject.CN] = \"$MACBAR_SIGN_IDENTITY\""
+fi
 xcodebuild -quiet -project Macbar.xcodeproj -scheme Macbar -configuration Debug \
-  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build build
+  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath build "${signing[@]}" build
 
 built_app="$PWD/build/Build/Products/Debug/Macbar.app"
 installed_app="/Applications/Macbar.app"
-requirement='anchor apple generic and identifier "studio.macbar.app" and certificate leaf[subject.OU] = "7RAJ8692JX"'
 
 # Never install an ad-hoc build: privacy grants need a stable signing identity.
 codesign --verify --deep --strict -R="$requirement" "$built_app"
