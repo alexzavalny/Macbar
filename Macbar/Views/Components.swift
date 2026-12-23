@@ -34,14 +34,17 @@ struct TileButtonStyle: ButtonStyle {
     var selected = false
     var cornerRadius: CGFloat = 7
     var showsBackground = true
+    /// For tiles whose own drag gesture delays `configuration.isPressed` until mouse-up.
+    var pressed = false
     @Environment(\.colorScheme) private var colorScheme
 
     func makeBody(configuration: Configuration) -> some View {
-        TileBody(configuration: configuration, selected: selected, cornerRadius: cornerRadius, dark: colorScheme == .dark, showsBackground: showsBackground)
+        TileBody(configuration: configuration, pressed: pressed || configuration.isPressed, selected: selected, cornerRadius: cornerRadius, dark: colorScheme == .dark, showsBackground: showsBackground)
     }
 
     private struct TileBody: View {
         let configuration: Configuration
+        let pressed: Bool
         let selected: Bool
         let cornerRadius: CGFloat
         let dark: Bool
@@ -51,14 +54,14 @@ struct TileButtonStyle: ButtonStyle {
             configuration.label
                 .background {
                     RoundedRectangle(cornerRadius: cornerRadius)
-                        .fill(Color.white.opacity(showsBackground ? (configuration.isPressed ? (dark ? 0.06 : 0.30) : (hovered || selected) ? (dark ? 0.13 : 0.58) : 0) : 0))
+                        .fill(pressed ? Color.primary.opacity(0.12) : Color.white.opacity(showsBackground && (hovered || selected) ? (dark ? 0.13 : 0.58) : 0))
                         .overlay { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.white.opacity(showsBackground && (hovered || selected) ? 0.20 : 0)) }
                 }
-                .scaleEffect(configuration.isPressed ? 0.94 : 1)
+                .scaleEffect(pressed ? 0.95 : 1)
                 .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
                 .onHover { hovered = $0 }
                 .animation(.easeOut(duration: 0.14), value: hovered)
-                .animation(.easeOut(duration: 0.10), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.10), value: pressed)
         }
     }
 }

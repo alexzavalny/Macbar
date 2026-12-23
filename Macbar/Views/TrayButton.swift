@@ -130,8 +130,10 @@ struct TrayButtonSurface<Label: View>: View {
         label.accessibilityHidden(true).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 RoundedRectangle(cornerRadius: 7)
-                    .fill(Color.white.opacity(pressed ? (colorScheme == .dark ? 0.06 : 0.30) : (hovered || selected) ? (colorScheme == .dark ? 0.13 : 0.58) : 0))
+                    .fill(pressed ? Color.primary.opacity(0.12) : Color.white.opacity(hovered || selected ? (colorScheme == .dark ? 0.13 : 0.58) : 0))
                     .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(.white.opacity(hovered || selected ? 0.20 : 0)) }
             }
+            .scaleEffect(pressed ? 0.95 : 1)
+            .animation(.easeOut(duration: 0.10), value: pressed)
     }
 }

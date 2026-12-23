@@ -86,7 +86,7 @@ struct TaskbarView: View {
                         .background(.primary.opacity(colorScheme == .dark ? 0.08 : 0.045), in: Capsule())
                         .overlay { Capsule().strokeBorder(.primary.opacity(0.07)) }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TileButtonStyle(cornerRadius: 16, showsBackground: false))
                     .help("Search applications")
                     .accessibilityLabel("Search applications")
                     }
@@ -330,6 +330,7 @@ private struct TaskbarAppButton: View {
     @State private var hovered = false
     @State private var anchorView: NSView?
     @State private var suppressClick = false
+    @GestureState private var pressed = false
 
     private var item: ApplicationItem { tile.app }
     private var showsTitle: Bool { tile.showsTitle(mode: preferences.taskbarMode, isRunning: applications.isRunning(item.id)) && width >= 64 }
@@ -376,7 +377,7 @@ private struct TaskbarAppButton: View {
             }
             .background { AppTileFireEffect(level: heatLevel, reduceMotion: reduceMotion, dark: colorScheme == .dark) }
         }
-        .buttonStyle(TileButtonStyle(selected: active && !grouped, showsBackground: !grouped))
+        .buttonStyle(TileButtonStyle(selected: active && !grouped, showsBackground: !grouped, pressed: pressed))
         .overlay { TileHoverGlow(hovered: hovered) }
         .background(AppIconHoverAnchor(resolved: { anchorView = $0 }, hoverChanged: { inside, frame in
             hovered = inside
@@ -395,6 +396,10 @@ private struct TaskbarAppButton: View {
                 // Do not turn the mouse-up that completed a drag into app activation.
                 DispatchQueue.main.async { suppressClick = false }
             })
+        // The drag gesture above holds back the button's isPressed until mouse-up, so track mouse-down here.
+        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { value, state, _ in
+            state = hypot(value.translation.width, value.translation.height) < 5
+        })
         .animation(.easeOut(duration: 0.14), value: hovered)
         .animation(.easeOut(duration: 0.16), value: active)
         .help((tile.window == nil ? item.name : "\(tile.title) · \(item.name)") + (heatLevel > 0 ? " · High CPU use" : ""))
