@@ -84,14 +84,9 @@ struct TileHoverGlow: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        // Same shape as TileButtonStyle's default, so hover only tints the tile and never draws a second border.
+        RoundedRectangle(cornerRadius: 7)
             .fill((colorScheme == .dark ? Color.white : Color.black).opacity(hovered ? (colorScheme == .dark ? 0.10 : 0.055) : 0))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder((colorScheme == .dark ? Color.white : Color.black).opacity(hovered ? (colorScheme == .dark ? 0.24 : 0.12) : 0), lineWidth: 1)
-            }
-            .shadow(color: (colorScheme == .dark ? Color.white : Color.black).opacity(hovered ? (colorScheme == .dark ? 0.12 : 0.08) : 0), radius: 5)
-            .padding(2)
             .allowsHitTesting(false)
     }
 }
