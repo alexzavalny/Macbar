@@ -21,6 +21,12 @@ enum FullScreenDetection {
         return coversDisplay(foremost, display: display)
     }
 
+    /// Windows above the bar cover it themselves if opaque; transparent ones, such as
+    /// drag-and-drop overlays (layer 500), must not hide it.
+    static func isBelowBar(layer: Int) -> Bool {
+        (0..<NSWindow.Level.statusBar.rawValue).contains(layer)
+    }
+
     static func isMainDisplayCovered() -> Bool {
         isCovered(display: CGDisplayBounds(CGMainDisplayID()), windows: visibleWindowFrames())
     }
@@ -43,7 +49,7 @@ enum FullScreenDetection {
         let ownPID = ProcessInfo.processInfo.processIdentifier
         return windows.compactMap { info -> CGRect? in
             guard let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != ownPID,
-                  let layer = info[kCGWindowLayer as String] as? Int, layer >= 0,
+                  let layer = info[kCGWindowLayer as String] as? Int, isBelowBar(layer: layer),
                   let alpha = info[kCGWindowAlpha as String] as? Double, alpha > 0,
                   let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
                   let bounds = info[kCGWindowBounds as String] as? [String: Any],

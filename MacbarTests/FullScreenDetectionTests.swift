@@ -22,4 +22,11 @@ final class FullScreenDetectionTests: XCTestCase {
         let offset = display.offsetBy(dx: -1440, dy: 300)
         XCTAssertTrue(FullScreenDetection.isCovered(display: offset, windows: [offset]))
     }
+
+    func testOnlyWindowsBelowBarCanHideIt() {
+        XCTAssertTrue(FullScreenDetection.isBelowBar(layer: 0))
+        XCTAssertFalse(FullScreenDetection.isBelowBar(layer: Int(CGWindowLevelForKey(.draggingWindow))))
+        XCTAssertFalse(FullScreenDetection.isBelowBar(layer: NSWindow.Level.statusBar.rawValue))
+        XCTAssertFalse(FullScreenDetection.isBelowBar(layer: -1))
+    }
 }
